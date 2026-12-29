@@ -1,0 +1,78 @@
+package br.com.analisecredito.service;
+
+import br.com.analisecredito.domain.Proposta;
+import br.com.analisecredito.domain.Usuario;
+import br.com.analisecredito.service.strategy.AnaliseCreditoService;
+import br.com.analisecredito.service.strategy.NotificacaoRabbitService;
+import br.com.analisecredito.service.strategy.impl.NomeNegativado;
+import br.com.analisecredito.service.strategy.impl.OutrosEmprestimos;
+import br.com.analisecredito.service.strategy.impl.PontuacaoScore;
+import br.com.analisecredito.service.strategy.impl.PrazoPagamento;
+import br.com.analisecredito.service.strategy.impl.RendaCompativel;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+class AnaliseCreditoServiceTest {
+
+    private final NotificacaoRabbitService notificacao = mock(NotificacaoRabbitService.class);
+    private final AnaliseCreditoService service = new AnaliseCreditoService(
+            List.of(new NomeNegativado(), new PontuacaoScore(), new OutrosEmprestimos(),
+                    new PrazoPagamento(), new RendaCompativel()),
+            notificacao, "exchange");
+
+    private static Proposta proposta(String cpf, double renda, double valor, int prazo) {
+        Usuario usuario = new Usuario();
+        usuario.setCpf(cpf);
+        usuario.setRenda(renda);
+        Proposta proposta = new Proposta();
+        proposta.setUsuario(usuario);
+        proposta.setValorSolicitado(valor);
+        proposta.setPrazoPagamento(prazo);
+        return proposta;
+    }
+
+    private Proposta analisar(Proposta proposta) {
+        service.analisar(proposta);
+        verify(notificacao).notificar("exchange", proposta);
+        return proposta;
+    }
+
+    @Test
+    void aprovaPropostaComPontuacaoAlta() {
+        assertTrue(analisar(proposta("700.000.000-01", 10_000, 5_000, 24)).getAprovada());
+    }
+
+    @Test
+    void reprovaQuandoPontuacaoNaoPassaDe400() {
+        Proposta resultado = analisar(proposta("30000000011", 1_000, 5_000, 24));
+        assertFalse(resultado.getAprovada());
+        assertEquals("Pontuação insuficiente", resultado.getObservacao());
+    }
+
+    @Test
+    void reprovaNomeNegativado() {
+        Proposta resultado = analisar(proposta("70000000000", 10_000, 5_000, 24));
+        assertFalse(resultado.getAprovada());
+        assertEquals("Nome negativado", resultado.getObservacao());
+    }
+
+    @Test
+    void reprovaScoreBaixo() {
+        assertEquals("Score de crédito muito baixo",
+                analisar(proposta("10000000001", 10_000, 5_000, 24)).getObservacao());
+    }
+
+    @Test
+    void reprovaPropostaSemUsuario() {
+        Proposta resultado = analisar(new Proposta());
+        assertFalse(resultado.getAprovada());
+        assertEquals("Dado obrigatório ausente: usuario", resultado.getObservacao());
+    }
+}
