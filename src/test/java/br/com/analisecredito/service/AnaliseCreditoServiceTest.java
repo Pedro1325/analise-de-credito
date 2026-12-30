@@ -21,9 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class AnaliseCreditoServiceTest {
 
@@ -95,6 +97,15 @@ class AnaliseCreditoServiceTest {
     @Test
     void lancaExcecaoParaPropostaNulaSemPublicar() {
         assertThrows(IllegalArgumentException.class, () -> service.analisar(null));
+        verifyNoInteractions(notificacao);
+    }
+
+    @Test
+    void naoNotificaQuandoFalhaAoSalvar() {
+        when(repository.save(any())).thenThrow(new IllegalStateException("banco fora do ar"));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.analisar(proposta("70000000001", 10_000, 5_000, 24)));
         verifyNoInteractions(notificacao);
     }
 
