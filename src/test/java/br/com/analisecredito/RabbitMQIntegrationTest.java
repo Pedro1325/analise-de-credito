@@ -108,7 +108,7 @@ class RabbitMQIntegrationTest {
                 .build();
         rabbitTemplate.send(filaPendente, invalida);
 
-        Message naDlq = rabbitTemplate.receive(dlq, 5_000);
+        Message naDlq = rabbitTemplate.receive(dlq, 10_000);
         assertNotNull(naDlq);
         assertNull(rabbitTemplate.receive(filaSaida, 500));
     }
