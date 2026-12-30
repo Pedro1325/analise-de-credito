@@ -65,13 +65,13 @@ class RabbitMQIntegrationTest {
         }
     }
 
-    private static Proposta proposta(String cpf, double renda, double valor, int prazo) {
+    private static Proposta proposta(long id, String cpf, double renda, double valor, int prazo) {
         Usuario usuario = new Usuario();
         usuario.setNome("Maria");
         usuario.setCpf(cpf);
         usuario.setRenda(renda);
         Proposta proposta = new Proposta();
-        proposta.setId(1L);
+        proposta.setId(id);
         proposta.setUsuario(usuario);
         proposta.setValorSolicitado(valor);
         proposta.setPrazoPagamento(prazo);
@@ -80,7 +80,7 @@ class RabbitMQIntegrationTest {
 
     @Test
     void aprovaPropostaValidaEPublicaNoExchange() {
-        rabbitTemplate.convertAndSend(filaPendente, proposta("700.000.000-01", 10_000, 5_000, 24));
+        rabbitTemplate.convertAndSend(filaPendente, proposta(1L, "700.000.000-01", 10_000, 5_000, 24));
 
         Proposta resultado = (Proposta) rabbitTemplate.receiveAndConvert(filaSaida, 5_000);
         assertNotNull(resultado);
@@ -91,7 +91,7 @@ class RabbitMQIntegrationTest {
 
     @Test
     void reprovaDadoInvalidoEPublicaNoExchangeSemIrParaDlq() {
-        rabbitTemplate.convertAndSend(filaPendente, proposta("700.000.000-01", 10_000, 5_000, 0));
+        rabbitTemplate.convertAndSend(filaPendente, proposta(2L, "700.000.000-01", 10_000, 5_000, 0));
 
         Proposta resultado = (Proposta) rabbitTemplate.receiveAndConvert(filaSaida, 5_000);
         assertNotNull(resultado);

@@ -52,7 +52,7 @@ O workflow do GitHub Actions (`.github/workflows/ci.yml`) sobe um serviço `rabb
 
 ## Limitações conhecidas
 
-- **Critérios simulados:** negativação, score e outros empréstimos são derivados de dígitos do CPF, sem integração com bureaus externos.
+- **Critérios simulados:** negativação, score e outros empréstimos estão isolados em `ConsultaCreditoSimuladoClient` (implementando `ConsultaCreditoClient`) e são derivados de dígitos do CPF, prontos para serem trocados por integrações com bureaus externos.
 - **Validação de CPF e valores monetários:** `Dados.cpf` valida apenas se há 11 dígitos (sem dígitos verificadores); `valorSolicitado` e `renda` usam `Double` em vez de `BigDecimal`.
 - **Cálculo de renda:** `RendaCompativel` compara `renda > valorSolicitado` diretamente, sem considerar o prazo/valor da parcela.
 - **Confiabilidade e observabilidade:** não há idempotência nem health checks (Actuator). O retry atual é stateless e local (em memória), e os publisher confirms/returns apenas registram log (não reenviam).

@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class NomeNegativadoTest {
 
-    private final NomeNegativado nomeNegativado = new NomeNegativado();
+    private final NomeNegativado nomeNegativado = new NomeNegativado(new ConsultaCreditoSimuladoClient());
 
     private static Proposta propostaComCpf(String cpf) {
         Usuario usuario = new Usuario();

@@ -4,7 +4,9 @@ import br.com.analisecredito.domain.Proposta;
 import br.com.analisecredito.domain.Usuario;
 import br.com.analisecredito.service.strategy.AnaliseCreditoService;
 import br.com.analisecredito.service.strategy.CalculoPonto;
+import br.com.analisecredito.service.strategy.ConsultaCreditoClient;
 import br.com.analisecredito.service.strategy.NotificacaoRabbitService;
+import br.com.analisecredito.service.strategy.impl.ConsultaCreditoSimuladoClient;
 import br.com.analisecredito.service.strategy.impl.NomeNegativado;
 import br.com.analisecredito.service.strategy.impl.OutrosEmprestimos;
 import br.com.analisecredito.service.strategy.impl.PontuacaoScore;
@@ -24,10 +26,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 class AnaliseCreditoServiceTest {
 
+    private final ConsultaCreditoClient creditoClient = new ConsultaCreditoSimuladoClient();
     private final NotificacaoRabbitService notificacao = mock(NotificacaoRabbitService.class);
     private final AnaliseCreditoService service = new AnaliseCreditoService(
-            List.of(new NomeNegativado(), new PontuacaoScore(), new OutrosEmprestimos(),
-                    new PrazoPagamento(), new RendaCompativel()),
+            List.of(new NomeNegativado(creditoClient), new PontuacaoScore(creditoClient),
+                    new OutrosEmprestimos(creditoClient), new PrazoPagamento(), new RendaCompativel()),
             notificacao, "exchange");
 
     private static Proposta proposta(String cpf, double renda, double valor, int prazo) {
