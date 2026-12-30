@@ -2,6 +2,7 @@ package br.com.analisecredito.service;
 
 import br.com.analisecredito.domain.Proposta;
 import br.com.analisecredito.domain.Usuario;
+import br.com.analisecredito.repository.PropostaAnalisadaRepository;
 import br.com.analisecredito.service.strategy.AnaliseCreditoService;
 import br.com.analisecredito.service.strategy.CalculoPonto;
 import br.com.analisecredito.service.strategy.ConsultaCreditoClient;
@@ -28,10 +29,11 @@ class AnaliseCreditoServiceTest {
 
     private final ConsultaCreditoClient creditoClient = new ConsultaCreditoSimuladoClient();
     private final NotificacaoRabbitService notificacao = mock(NotificacaoRabbitService.class);
+    private final PropostaAnalisadaRepository repository = mock(PropostaAnalisadaRepository.class);
     private final AnaliseCreditoService service = new AnaliseCreditoService(
             List.of(new NomeNegativado(creditoClient), new PontuacaoScore(creditoClient),
                     new OutrosEmprestimos(creditoClient), new PrazoPagamento(), new RendaCompativel()),
-            notificacao, "exchange");
+            notificacao, repository, "exchange");
 
     private static Proposta proposta(String cpf, double renda, double valor, int prazo) {
         Usuario usuario = new Usuario();
@@ -100,7 +102,7 @@ class AnaliseCreditoServiceTest {
     void validaAntesDeExecutarEstrategias() {
         CalculoPonto estrategia = mock(CalculoPonto.class);
         NotificacaoRabbitService notifier = mock(NotificacaoRabbitService.class);
-        AnaliseCreditoService svc = new AnaliseCreditoService(List.of(estrategia), notifier, "exchange");
+        AnaliseCreditoService svc = new AnaliseCreditoService(List.of(estrategia), notifier, repository, "exchange");
 
         Proposta invalida = proposta("70000000001", 10_000, 5_000, 0);
         svc.analisar(invalida);
