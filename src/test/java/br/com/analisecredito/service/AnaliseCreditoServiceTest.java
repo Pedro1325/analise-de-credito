@@ -3,6 +3,7 @@ package br.com.analisecredito.service;
 import br.com.analisecredito.domain.Proposta;
 import br.com.analisecredito.domain.Usuario;
 import br.com.analisecredito.service.strategy.AnaliseCreditoService;
+import br.com.analisecredito.service.strategy.CalculoPonto;
 import br.com.analisecredito.service.strategy.NotificacaoRabbitService;
 import br.com.analisecredito.service.strategy.impl.NomeNegativado;
 import br.com.analisecredito.service.strategy.impl.OutrosEmprestimos;
@@ -15,9 +16,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class AnaliseCreditoServiceTest {
 
@@ -82,5 +85,26 @@ class AnaliseCreditoServiceTest {
         Proposta resultado = analisar(new Proposta());
         assertFalse(resultado.getAprovada());
         assertEquals("Dado obrigatório ausente: usuario", resultado.getObservacao());
+    }
+
+    @Test
+    void lancaExcecaoParaPropostaNulaSemPublicar() {
+        assertThrows(IllegalArgumentException.class, () -> service.analisar(null));
+        verifyNoInteractions(notificacao);
+    }
+
+    @Test
+    void validaAntesDeExecutarEstrategias() {
+        CalculoPonto estrategia = mock(CalculoPonto.class);
+        NotificacaoRabbitService notifier = mock(NotificacaoRabbitService.class);
+        AnaliseCreditoService svc = new AnaliseCreditoService(List.of(estrategia), notifier, "exchange");
+
+        Proposta invalida = proposta("70000000001", 10_000, 5_000, 0);
+        svc.analisar(invalida);
+
+        verifyNoInteractions(estrategia);
+        verify(notifier).notificar("exchange", invalida);
+        assertFalse(invalida.getAprovada());
+        assertEquals("Prazo de pagamento inválido", invalida.getObservacao());
     }
 }

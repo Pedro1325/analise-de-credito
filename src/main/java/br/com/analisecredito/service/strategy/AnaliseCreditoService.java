@@ -2,11 +2,14 @@ package br.com.analisecredito.service.strategy;
 
 import br.com.analisecredito.domain.Proposta;
 import br.com.analisecredito.exceptions.StrategyException;
+import br.com.analisecredito.service.strategy.impl.Dados;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Slf4j
 @Service
 public class AnaliseCreditoService {
 
@@ -25,16 +28,24 @@ public class AnaliseCreditoService {
     }
 
     public void analisar(Proposta proposta) {
+        if (proposta == null) {
+            log.warn("Proposta nula recebida; encaminhando para DLQ sem publicar resposta");
+            throw new IllegalArgumentException("Proposta não pode ser nula");
+        }
         try {
+            Dados.validar(proposta);
             int pontos = calculoPontoList.stream()
                     .mapToInt(impl -> impl.calcular(proposta))
                     .sum();
             boolean aprovada = pontos > PONTUACAO_MINIMA;
             proposta.setAprovada(aprovada);
             proposta.setObservacao(aprovada ? null : "Pontuação insuficiente");
+            log.info("Proposta analisada id={} pontos={} aprovada={} observacao={}",
+                    proposta.getId(), pontos, aprovada, proposta.getObservacao());
         } catch (StrategyException ex) {
             proposta.setAprovada(false);
             proposta.setObservacao(ex.getMessage());
+            log.info("Proposta reprovada id={} motivo={}", proposta.getId(), ex.getMessage());
         }
         notificacaoRabbitService.notificar(exchangePropostaConcluida, proposta);
     }
