@@ -11,6 +11,7 @@ public class PrazoPagamento implements CalculoPonto {
 
     @Override
     public int calcular(Proposta proposta) {
-        return Dados.obrigatorio(proposta.getPrazoPagamento(), "prazoPagamento") < 120 ? 80 : 0;
+        int prazo = Dados.obrigatorio(proposta.getPrazoPagamento(), "prazoPagamento");
+        return prazo > 0 && prazo < 120 ? 80 : 0;
     }
 }

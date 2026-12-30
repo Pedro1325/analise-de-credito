@@ -1,4 +1,6 @@
 ### IntelliJ IDEA ###
+.idea/
+analise_de_credito.iml
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/

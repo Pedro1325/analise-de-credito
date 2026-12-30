@@ -57,6 +57,14 @@ class AnaliseCreditoServiceTest {
     }
 
     @Test
+    void reprovaQuandoSomaIgualA400() {
+        // 100 (nome limpo) + 220 (score 700) + 80 (sem outros empréstimos) + 0 (prazo 120) + 0 (renda == valor)
+        Proposta resultado = analisar(proposta("70000000001", 5_000, 5_000, 120));
+        assertFalse(resultado.getAprovada());
+        assertEquals("Pontuação insuficiente", resultado.getObservacao());
+    }
+
+    @Test
     void reprovaNomeNegativado() {
         Proposta resultado = analisar(proposta("70000000000", 10_000, 5_000, 24));
         assertFalse(resultado.getAprovada());
