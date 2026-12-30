@@ -28,5 +28,8 @@ class RabbitMQRetryContextTest {
         assertEquals("5000ms", environment.getProperty("spring.rabbitmq.listener.simple.retry.max-interval"));
         assertEquals("true", environment.getProperty("spring.rabbitmq.listener.simple.retry.stateless"));
         assertEquals("false", environment.getProperty("spring.rabbitmq.listener.simple.default-requeue-rejected"));
+        assertEquals("correlated", environment.getProperty("spring.rabbitmq.publisher-confirm-type"));
+        assertEquals("true", environment.getProperty("spring.rabbitmq.publisher-returns"));
+        assertEquals("true", environment.getProperty("spring.rabbitmq.template.mandatory"));
     }
 }

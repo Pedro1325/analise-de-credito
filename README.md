@@ -10,7 +10,7 @@ Microserviço Spring Boot (Java 21) que consome propostas pendentes via RabbitMQ
 4. Antes de executar qualquer estratégia, `Dados.validar` valida os dados de entrada (sem depender de `@Order`): campos obrigatórios (`usuario`, `cpf`, `renda`, `valorSolicitado`, `prazoPagamento`), CPF com 11 dígitos, `renda` e `valorSolicitado` finitos e `> 0`, e `prazoPagamento > 0`.
 5. As estratégias de `CalculoPonto` são executadas em ordem (`@Order`): `NomeNegativado`, `PontuacaoScore`, `OutrosEmprestimos`, `PrazoPagamento` e `RendaCompativel`.
 6. Se a soma for **maior que 400**, `aprovada = true` e `observacao = null`; se for `<= 400`, `aprovada = false` e `observacao = "Pontuação insuficiente"`. Se `Dados.validar` ou alguma estratégia lançar `StrategyException`, `aprovada = false` e `observacao` recebe a mensagem da exceção.
-7. `NotificacaoRabbitService` publica a proposta resultante no exchange fanout `proposta-concluida.ex`. Para recebê-la, o consumidor precisa ligar uma fila ao exchange; sem fila ligada, a mensagem é descartada.
+7. `NotificacaoRabbitService` publica a proposta resultante no exchange fanout `proposta-concluida.ex` com publisher confirms (`correlated`) e `mandatory=true`. Se o broker rejeitar (NACK) ou retornar a mensagem por não haver fila ligada ao exchange, o evento é registrado em log (sem expor CPF/body). Para recebê-la, o consumidor precisa ligar uma fila ao exchange; sem fila ligada, a mensagem é descartada após o retorno.
 8. Erros de processamento fora de `StrategyException` passam por retry local stateless com backoff exponencial (até 3 retries após a tentativa inicial: `1s`, `2s`, `4s`, teto `5s`, configurados em `application.properties`) antes de irem para a DLQ `proposta-pendente.ms-analise.dlq` (`default-requeue-rejected=false`).
 
 ## Mensagem de entrada (JSON)
@@ -55,6 +55,6 @@ O workflow do GitHub Actions (`.github/workflows/ci.yml`) sobe um serviço `rabb
 - **Critérios simulados:** negativação, score e outros empréstimos são derivados de dígitos do CPF, sem integração com bureaus externos.
 - **Validação de CPF e valores monetários:** `Dados.cpf` valida apenas se há 11 dígitos (sem dígitos verificadores); `valorSolicitado` e `renda` usam `Double` em vez de `BigDecimal`.
 - **Cálculo de renda:** `RendaCompativel` compara `renda > valorSolicitado` diretamente, sem considerar o prazo/valor da parcela.
-- **Confiabilidade e observabilidade:** não há publisher confirms, idempotência nem health checks (Actuator). O retry atual é stateless e local (em memória).
+- **Confiabilidade e observabilidade:** não há idempotência nem health checks (Actuator). O retry atual é stateless e local (em memória), e os publisher confirms/returns apenas registram log (não reenviam).
 - **Credenciais padrão:** `application.properties` usa `pedro` / `admin` como fallback local; em produção, defina via variáveis de ambiente.
 - **Testes de integração:** `RabbitMQIntegrationTest` só roda quando `RABBITMQ_IT=true` com um RabbitMQ ativo (e no CI).
