@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OutrosEmprestimosTest {
 
-    private final OutrosEmprestimos outrosEmprestimos = new OutrosEmprestimos();
+    private final OutrosEmprestimos outrosEmprestimos = new OutrosEmprestimos(new ConsultaCreditoSimuladoClient());
 
     private static Proposta propostaComCpf(String cpf) {
         Usuario usuario = new Usuario();

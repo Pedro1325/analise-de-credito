@@ -1,7 +1,9 @@
 package br.com.analisecredito.service.strategy;
 
 import br.com.analisecredito.domain.Proposta;
+import br.com.analisecredito.entity.PropostaAnalisada;
 import br.com.analisecredito.exceptions.StrategyException;
+import br.com.analisecredito.repository.PropostaAnalisadaRepository;
 import br.com.analisecredito.service.strategy.impl.Dados;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,13 +19,16 @@ public class AnaliseCreditoService {
 
     private final List<CalculoPonto> calculoPontoList;
     private final NotificacaoRabbitService notificacaoRabbitService;
+    private final PropostaAnalisadaRepository repository;
     private final String exchangePropostaConcluida;
 
     public AnaliseCreditoService(List<CalculoPonto> calculoPontoList,
                                  NotificacaoRabbitService notificacaoRabbitService,
+                                 PropostaAnalisadaRepository repository,
                                  @Value("${rabbitmq.propostaconcluida.exchange}") String exchangePropostaConcluida) {
         this.calculoPontoList = calculoPontoList;
         this.notificacaoRabbitService = notificacaoRabbitService;
+        this.repository = repository;
         this.exchangePropostaConcluida = exchangePropostaConcluida;
     }
 
@@ -47,6 +52,17 @@ public class AnaliseCreditoService {
             proposta.setObservacao(ex.getMessage());
             log.info("Proposta reprovada id={} motivo={}", proposta.getId(), ex.getMessage());
         }
+        salvar(proposta);
         notificacaoRabbitService.notificar(exchangePropostaConcluida, proposta);
+    }
+
+    private void salvar(Proposta proposta) {
+        Long propostaId = proposta.getId();
+        PropostaAnalisada analise = propostaId == null
+                ? new PropostaAnalisada(null)
+                : repository.findByPropostaId(propostaId)
+                        .orElseGet(() -> new PropostaAnalisada(propostaId));
+        analise.atualizar(proposta);
+        repository.save(analise);
     }
 }

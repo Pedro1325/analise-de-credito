@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PontuacaoScoreTest {
 
-    private final PontuacaoScore pontuacaoScore = new PontuacaoScore();
+    private final PontuacaoScore pontuacaoScore = new PontuacaoScore(new ConsultaCreditoSimuladoClient());
 
     private static Proposta propostaComScore(String prefixo) {
         Usuario usuario = new Usuario();
